@@ -7,6 +7,9 @@ Changelog
 - method `save_args` now creates the directory where to store the arguments if non-existent
 - `MultiFilter` now outputs exceptions
 - filters now output # items in list when DEBUG logging level set
+- added `Splitter.split(List)` method to split a batch into subsets
+- added `seppl.io.BatchSplitter` class for splitting batches (ie lists) into named subsets,
+  better suited for splitting small sets
 
 
 0.3.1 (2026-04-21)

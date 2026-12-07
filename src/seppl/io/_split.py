@@ -1,7 +1,8 @@
+import abc
 import argparse
 import math
 import re
-from typing import Dict, List
+from typing import Dict, List, Any
 
 from ._writer import Writer
 
@@ -25,7 +26,36 @@ def gcd(values: List[int]):
     return result
 
 
-class Splitter:
+class SplitterBase(abc.ABC):
+    """
+    Ancestor for splitter classes.
+    """
+
+    def initialize(self):
+        """
+        Initializes the splitter, throws exceptions if undefined state or incorrect values.
+        """
+        pass
+
+    def reset(self):
+        """
+        Resets the splitter.
+        """
+        pass
+
+    def split(self, batch: List) -> Dict[str, List]:
+        """
+        Splits the batch into the specified subsets.
+
+        :param batch: the batch to split
+        :type batch: list
+        :return: the generated splits, dict with the names of the splits as keys and the subset lists as values
+        :rtype: dict
+        """
+        raise NotImplementedError()
+
+
+class Splitter(SplitterBase):
     """
     Class for dividing a token stream into sub-streams.
     """
@@ -41,6 +71,7 @@ class Splitter:
         :param split_group: the (optional) regexp with one group use for keeping items in the same split, e.g., base name of a file or sample ID
         :type split_group: str
         """
+        super().__init__()
         self.split_ratios = split_ratios
         self.split_names = split_names
         self.split_group = split_group
@@ -53,6 +84,7 @@ class Splitter:
         """
         Initializes the splitter, throws exceptions if undefined state or incorrect values.
         """
+        super().initialize()
         if self.split_ratios is None:
             raise Exception("No split ratios defined!")
         if self.split_names is None:
@@ -129,6 +161,77 @@ class Splitter:
         Returns the counter.
         """
         return self._counter
+
+    def split(self, batch: List[str]) -> Dict[str, List[str]]:
+        """
+        Splits the batch into the specified subsets.
+        Resets the splitter beforehand.
+
+        :param batch: the batch to split
+        :type batch: list
+        :return: the generated splits, dict with the names of the splits as keys and the subset lists as values
+        :rtype: dict
+        """
+        self.reset()
+        result = dict()
+        for item in batch:
+            split = self.next(item)
+            if split not in result:
+                result[split] = []
+            result[split].append(item)
+        return result
+
+
+class BatchSplitter(SplitterBase):
+    """
+    For splitting batches into subsets.
+    """
+
+    def __init__(self, split_ratios: List[int], split_names: List[str]):
+        """
+        Initializes the splitter.
+
+        :param split_ratios: the list of (int) ratios to use (must sum up to 100)
+        :type split_ratios: list
+        :param split_names: the list of names to use for the splits
+        :type split_names: list
+        """
+        self.split_ratios = split_ratios
+        self.split_names = split_names
+
+    def initialize(self):
+        """
+        Initializes the splitter, throws exceptions if undefined state or incorrect values.
+        """
+        super().initialize()
+        if self.split_ratios is None:
+            raise Exception("No split ratios defined!")
+        if self.split_names is None:
+            raise Exception("No split name defined!")
+        if len(self.split_ratios) != len(self.split_names):
+            raise Exception("Differing number of split ratios and names: %d != %d" % (len(self.split_ratios), len(self.split_names)))
+        if sum(self.split_ratios) != 100:
+            raise Exception("Split ratios must sum up to 100, but got: %d" % sum(self.split_ratios))
+
+    def split(self, batch: List[Any]) -> Dict[str, List[Any]]:
+        """
+        Splits the batch into the specified subsets.
+
+        :param batch: the batch to split
+        :type batch: list
+        :return: the generated splits, dict with the names of the splits as keys and the subset lists as values
+        :rtype: dict
+        """
+        index = [0]
+        ratio_sum = 0.0
+        for ratio in self.split_ratios[:-1]:
+            ratio_sum += ratio
+            index.append(round(ratio_sum / 100.0 * len(batch)))
+        index.append(len(batch))
+        result = dict()
+        for i, split in enumerate(self.split_names):
+            result[split] = batch[index[i]:index[i+1]]
+        return result
 
 
 def init_splitting_params(writer: Writer, split_names: List[str] = None, split_ratios: List[int] = None, split_group: str = None):
