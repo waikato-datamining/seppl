@@ -202,7 +202,10 @@ def variable_help(input_based: bool = False, metadata_based: bool = False, obj=N
         else:
             result += "\n- " + ph + ": " + VARIABLES_DESCRIPTION[ph]
     if metadata_based:
-        result += "\n- " + VAR_METADATA_PREFIX + ":FIELD}: expands to the value of the meta-data field 'FIELD'"
+        if markdown:
+            result += "\n* `" + VAR_METADATA_PREFIX + "FIELD}`: expands to the value of the meta-data field `FIELD`"
+        else:
+            result += "\n- " + VAR_METADATA_PREFIX + "FIELD}: expands to the value of the meta-data field 'FIELD'"
     return result
 
 
