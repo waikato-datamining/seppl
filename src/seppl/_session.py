@@ -1,6 +1,7 @@
 import argparse
 import logging
 from dataclasses import dataclass
+from typing import Dict, Any
 
 from wai.logging import set_logging_level
 
@@ -52,22 +53,24 @@ class Session:
         set_logging_level(self.logger, level)
         return self
 
-    def expand_placeholders(self, template: str) -> str:
+    def expand_placeholders(self, template: str, metadata: Dict[str, Any] = None) -> str:
         """
         DEPRECATED: use expand_variables
         """
-        return expand_variables(template)
+        return expand_variables(template, metadata=metadata)
 
-    def expand_variables(self, template: str) -> str:
+    def expand_variables(self, template: str, metadata: Dict[str, Any] = None) -> str:
         """
         Expands the variables in the template using the current input.
 
         :param template: the template to expand
         :type template: str
+        :param metadata: the metadata to use in the expansion
+        :type metadata: dict
         :return: the expanded string
         :rtype: str
         """
-        return expand_variables(template, current_input=self.current_input)
+        return expand_variables(template, current_input=self.current_input, metadata=metadata)
 
 
 class SessionHandler(object):

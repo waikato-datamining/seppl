@@ -10,6 +10,9 @@ Changelog
 - added `Splitter.split(List)` method to split a batch into subsets
 - added `seppl.io.BatchSplitter` class for splitting batches (ie lists) into named subsets,
   better suited for splitting small sets
+- added support for metadata-based variables using `{METADATA:...}`, requires the
+  mixin `MetaDataBasedVariableSupporter` and then calling the sessions `expand_variables`
+  method with the current metadata
 
 
 0.3.1 (2026-04-21)

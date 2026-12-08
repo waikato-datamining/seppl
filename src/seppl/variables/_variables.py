@@ -1,7 +1,7 @@
 import os
 import tempfile
 
-from typing import List
+from typing import List, Dict, Any
 
 
 VAR_HOME = "{HOME}"
@@ -13,6 +13,7 @@ VAR_INPUT_NAMENOEXT = "{INPUT_NAMENOEXT}"
 VAR_INPUT_EXT = "{INPUT_EXT}"
 VAR_INPUT_PARENT_PATH = "{INPUT_PARENT_PATH}"
 VAR_INPUT_PARENT_NAME = "{INPUT_PARENT_NAME}"
+VAR_METADATA_PREFIX = "{METADATA:"
 VARIABLES = [
     VAR_HOME,
     VAR_CWD,
@@ -76,6 +77,14 @@ class InputBasedVariableSupporter(VariableSupporter):
     pass
 
 
+class MetaDataBasedVariableSupporter(VariableSupporter):
+    """
+    Indicator mixin whether a class supports meta-data-based variables.
+    Used for outputting help information.
+    """
+    pass
+
+
 def add_variable(variable: str, description: str, input_based: bool, lambda_func):
     """
     Allows adding a custom variable.
@@ -97,14 +106,16 @@ def add_variable(variable: str, description: str, input_based: bool, lambda_func
     VARIABLES_LAMBDA[variable] = lambda_func
 
 
-def expand_variables(template: str, current_input: str = None) -> str:
+def expand_variables(template: str, current_input: str = None, metadata: Dict[str, Any] = None) -> str:
     """
     Expands the variable in the template using the current input.
 
-    :param current_input: the current input dir/file to use for the expansion
-    :type current_input: str
     :param template: the template to expand
     :type template: str
+    :param current_input: the current input dir/file to use for the expansion
+    :type current_input: str
+    :param metadata: the metadata to use for the expansion
+    :type metadata: dict
     :return: the expanded string
     :rtype: str
     """
@@ -121,6 +132,10 @@ def expand_variables(template: str, current_input: str = None) -> str:
                 value = lambda_func(current_input)
             if value is not None:
                 result = result.replace(ph, value)
+    # expand meta-data?
+    if (metadata is not None) and (VAR_METADATA_PREFIX in result):
+        for k, v in metadata.items():
+            result = result.replace(VAR_METADATA_PREFIX + str(k) + "}", str(v))
 
     return result
 
@@ -161,12 +176,14 @@ def variable_list(input_based: bool = False, obj=None) -> str:
     return "Supported variables: %s" % ", ".join(variables(input_based=input_based))
 
 
-def variable_help(input_based: bool = False, obj=None, markdown: bool = False) -> str:
+def variable_help(input_based: bool = False, metadata_based: bool = False, obj=None, markdown: bool = False) -> str:
     """
     Returns help on variables.
 
     :param input_based: whether to include input based ones
     :type input_based: bool
+    :param metadata_based: whether to include meta-data based ones
+    :type metadata_based: bool
     :param obj: the object to determine the variable mixin from, overrides input_based parameter
     :param markdown: whether to generate markdown or plain text
     :type markdown: bool
@@ -175,6 +192,7 @@ def variable_help(input_based: bool = False, obj=None, markdown: bool = False) -
     """
     if obj is not None:
         input_based = isinstance(obj, InputBasedVariableSupporter)
+        metadata_based = isinstance(obj, MetaDataBasedVariableSupporter)
     result = "Available variables:"
     if markdown:
         result += "\n"
@@ -183,6 +201,8 @@ def variable_help(input_based: bool = False, obj=None, markdown: bool = False) -
             result += "\n* `" + ph + "`: " + VARIABLES_DESCRIPTION[ph].replace("'", "`")
         else:
             result += "\n- " + ph + ": " + VARIABLES_DESCRIPTION[ph]
+    if metadata_based:
+        result += "\n- " + VAR_METADATA_PREFIX + ":FIELD}: expands to the value of the meta-data field 'FIELD'"
     return result
 
 
