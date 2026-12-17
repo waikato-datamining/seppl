@@ -1,7 +1,7 @@
 Changelog
 =========
 
-0.3.2 (????-??-??)
+0.3.2 (2026-12-17)
 ------------------
 
 - method `save_args` now creates the directory where to store the arguments if non-existent
